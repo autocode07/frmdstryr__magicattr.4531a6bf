@@ -157,18 +157,22 @@ def _lookup_subscript_value(node):
     result: Object
         The object retrieved
     """
-    # Handle indexes
-    if isinstance(node, ast.Num):
+    if isinstance(node, ast.Name):
+        return node.id
+    elif isinstance(node, ast.Attribute):
+        return node.attr
+    elif isinstance(node, ast.Num):  # For numeric literals
         return node.n
-    # Handle string keys
-    elif isinstance(node, ast.Str):
+    elif isinstance(node, ast.Str):  # For string literals
         return node.s
-    # Handle negative indexes
-    elif (isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub)
-          and isinstance(node.operand, ast.Num)):
-        return -node.operand.n
-    raise NotImplementedError("Subscript node is not supported: "
-                              "%s" % ast.dump(node))
+    elif hasattr(ast, 'Constant') and isinstance(node, ast.Constant):  # Python 3.8+
+        return node.value
+    elif isinstance(node, ast.Subscript):
+        # This would be a nested subscript, but based on the usage pattern
+        # this shouldn't normally happen in this context
+        raise ValueError("Nested subscripts in slice values are not supported")
+    else:
+        raise NotImplementedError("Node type not supported for subscript value: %s" % type(node))
 
 
 def _lookup(obj, node):
