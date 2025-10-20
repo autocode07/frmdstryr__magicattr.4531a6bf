@@ -113,10 +113,6 @@ def lookup(obj, attr):
         node = nodes[0]
     if isinstance(node, ast.Attribute):
         return obj, node.attr, False
-    elif isinstance(node, ast.Subscript):
-        return obj, _lookup_subscript_value(node.slice.value), True
-    elif isinstance(node, ast.Name):
-        return obj, node.id, False
     raise NotImplementedError("Node is not supported: %s" % node)
 
 
