@@ -47,25 +47,56 @@ def get(obj, attr, **kwargs):
     return obj
 
 
-def set(obj, attr, val):
-    """ A setattr that supports nested lookups on objects, dicts, lists, and
-    any combination in between.
+def _parse(attr):
+    """ Parse and validate an attr string 
     
     Parameters
-    ---------
-    obj: Object
-        An object to lookup the attribute on
+    ----------
     attr: String
-        A attribute string to lookup
-    val: Object
-        The value to set
-        
+    
+    Returns
+    -------
+    nodes: List
+        List of ast nodes
+    
     """
-    obj, attr_or_key, is_subscript = lookup(obj, attr)
-    if is_subscript:
-        obj[attr_or_key] = val
-    else:
-        setattr(obj, attr_or_key, val)
+    if not isinstance(attr, _STRING_TYPE):
+        raise TypeError("Attribute must be a string")
+    
+    # Parse the attribute string as a Python expression
+    try:
+        tree = ast.parse(attr, mode='eval')
+    except SyntaxError as e:
+        raise ValueError("Invalid attribute syntax: %s" % attr)
+    
+    # Extract the expression from the tree
+    expr = tree.body
+    
+    # Convert the expression into a list of nodes to traverse
+    nodes = []
+    
+    def extract_nodes(node):
+        if isinstance(node, ast.Name):
+            nodes.append(node)
+        elif isinstance(node, ast.Attribute):
+            extract_nodes(node.value)
+            nodes.append(ast.Attribute(value=None, attr=node.attr, ctx=node.ctx))
+        elif isinstance(node, ast.Subscript):
+            extract_nodes(node.value)
+            nodes.append(node)
+        elif isinstance(node, ast.Call):
+            raise ValueError("Function calls are not allowed in attribute strings")
+        else:
+            raise ValueError("Unsupported node type in attribute string: %s" % type(node).__name__)
+    
+    extract_nodes(expr)
+    
+    # Validate that all nodes are supported types
+    for node in nodes:
+        if not isinstance(node, _AST_TYPES):
+            raise ValueError("Unsupported node type: %s" % type(node).__name__)
+    
+    return nodes
 
 
 def delete(obj, attr):
