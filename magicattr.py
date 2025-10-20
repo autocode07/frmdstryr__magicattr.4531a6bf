@@ -36,14 +36,6 @@ def get(obj, attr, **kwargs):
     result: Object
         The object retrieved or the default fallback value, if it was passed
     """
-    for chunk in _parse(attr):
-        try:
-            obj = _lookup(obj, chunk)
-        except Exception as ex:
-            if "default" in kwargs:
-                return kwargs["default"]
-            else:
-                raise ex
     return obj
 
 
