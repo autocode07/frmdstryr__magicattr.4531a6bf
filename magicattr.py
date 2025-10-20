@@ -134,12 +134,39 @@ def _parse(attr):
     
     """
     if not isinstance(attr, _STRING_TYPE):
-        raise TypeError("Attribute name must be a string")
-    nodes = ast.parse(attr).body
-    if not nodes or not isinstance(nodes[0], ast.Expr):
-        raise ValueError("Invalid expression: %s"%attr)
-    return reversed([n for n in ast.walk(nodes[0])
-                     if isinstance(n, _AST_TYPES)])
+        raise TypeError("Attribute must be a string")
+    
+    try:
+        # Parse the attribute string as a Python expression
+        tree = ast.parse(attr, mode='eval')
+        expr = tree.body
+    except SyntaxError as e:
+        raise ValueError("Invalid attribute syntax: %s" % attr)
+    
+    # Extract the chain of nodes from the expression
+    nodes = []
+    current = expr
+    
+    while current is not None:
+        if isinstance(current, ast.Name):
+            nodes.insert(0, current)
+            break
+        elif isinstance(current, ast.Attribute):
+            nodes.insert(0, current)
+            current = current.value
+        elif isinstance(current, ast.Subscript):
+            nodes.insert(0, current)
+            current = current.value
+        elif isinstance(current, ast.Call):
+            # Function calls are not allowed
+            raise ValueError("Function calls are not allowed in attribute strings")
+        else:
+            raise ValueError("Unsupported node type in attribute string: %s" % type(current).__name__)
+    
+    if not nodes:
+        raise ValueError("Empty attribute string")
+        
+    return nodes
 
 
 def _lookup_subscript_value(node):
