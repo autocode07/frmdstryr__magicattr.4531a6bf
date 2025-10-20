@@ -186,12 +186,16 @@ def _lookup(obj, node):
     result: Object
         The object retrieved
     """
-    if isinstance(node, ast.Attribute):
-        return getattr(obj, node.attr)
-    elif isinstance(node, ast.Subscript):
-        return obj[_lookup_subscript_value(node.slice.value)]
-    elif isinstance(node, ast.Name):
+    import ast
+    
+    if isinstance(node, ast.Name):
         return getattr(obj, node.id)
-    elif isinstance(node, ast.Call):
-        raise ValueError("Function calls are not allowed.")
-    raise NotImplementedError("Node is not supported: %s" % node)
+    elif isinstance(node, ast.Attribute):
+        value = _lookup(obj, node.value)
+        return getattr(value, node.attr)
+    elif isinstance(node, ast.Subscript):
+        value = _lookup(obj, node.value)
+        slice_value = _lookup(obj, node.slice)
+        return value[slice_value]
+    else:
+        raise TypeError(f"Unsupported node type: {type(node)}")
