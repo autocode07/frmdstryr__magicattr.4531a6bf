@@ -167,8 +167,8 @@ def _lookup_subscript_value(node):
     elif (isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub)
           and isinstance(node.operand, ast.Num)):
         return -node.operand.n
-    raise NotImplementedError("Subscript node is not supported: "
-                              "%s" % ast.dump(node))
+    raise NotImplementedError(ast.dump(node) % "Subscript node is not supported: "
+                              "%s")
 
 
 def _lookup(obj, node):
