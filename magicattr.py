@@ -79,11 +79,32 @@ def delete(obj, attr):
     attr: String
         A attribute string to lookup
     """
-    obj, attr_or_key, is_subscript = lookup(obj, attr)
-    if is_subscript:
-        del obj[attr_or_key]
+    if not attr:
+        return
+    
+    # Split the attribute path by dots
+    parts = attr.split('.')
+    
+    # Navigate to the parent of the target attribute
+    current = obj
+    for part in parts[:-1]:
+        if isinstance(current, dict):
+            current = current[part]
+        elif isinstance(current, list):
+            current = current[int(part)]
+        else:
+            current = getattr(current, part)
+    
+    # Get the final attribute/key to delete
+    final_attr = parts[-1]
+    
+    # Delete based on the type of the parent container
+    if isinstance(current, dict):
+        del current[final_attr]
+    elif isinstance(current, list):
+        del current[int(final_attr)]
     else:
-        delattr(obj, attr_or_key)
+        delattr(current, final_attr)
 
 
 def lookup(obj, attr):
