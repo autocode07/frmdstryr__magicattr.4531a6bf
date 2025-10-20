@@ -86,38 +86,55 @@ def delete(obj, attr):
         delattr(obj, attr_or_key)
 
 
-def lookup(obj, attr):
-    """ Like get but instead of returning the final value it returns the 
-    object and action that will be done. This is useful if you need to do
-    any final checking (such as type validation) before doing a final setattr
-    or delattr.
+def _parse(attr):
+    """ Parse and validate an attr string 
     
     Parameters
     ----------
-    obj: Object
-        An object to lookup the attribute on
     attr: String
-        A attribute string to lookup
-        
+    
     Returns
     -------
-    result: Tuple[Object, String, Bool]
-    _   A tuple of the object, the attribute, dict key, or list index that 
-        will be used, and whether the former is a subscript operation.
+    nodes: List
+        List of ast nodes
+    
     """
-    nodes = tuple(_parse(attr))
-    if len(nodes) > 1:
-        obj = reduce(_lookup, nodes[:-1], obj)
-        node = nodes[-1]
-    else:
-        node = nodes[0]
-    if isinstance(node, ast.Attribute):
-        return obj, node.attr, False
-    elif isinstance(node, ast.Subscript):
-        return obj, _lookup_subscript_value(node.slice.value), True
-    elif isinstance(node, ast.Name):
-        return obj, node.id, False
-    raise NotImplementedError("Node is not supported: %s" % node)
+    if not isinstance(attr, _STRING_TYPE):
+        raise TypeError("Attribute must be a string")
+    
+    try:
+        # Parse the attribute string as a Python expression
+        tree = ast.parse(attr, mode='eval')
+        expr = tree.body
+        
+        # Convert the expression into a list of nodes representing the lookup path
+        nodes = []
+        
+        def extract_nodes(node):
+            if isinstance(node, ast.Name):
+                nodes.append(node)
+            elif isinstance(node, ast.Attribute):
+                extract_nodes(node.value)
+                nodes.append(node)
+            elif isinstance(node, ast.Subscript):
+                extract_nodes(node.value)
+                nodes.append(node)
+            elif isinstance(node, ast.Call):
+                raise ValueError("Function calls are not allowed in attribute lookups")
+            else:
+                raise ValueError("Unsupported node type: %s" % type(node).__name__)
+        
+        extract_nodes(expr)
+        
+        # Validate all nodes are of supported types
+        for node in nodes:
+            if not isinstance(node, _AST_TYPES):
+                raise ValueError("Unsupported node type: %s" % type(node).__name__)
+        
+        return nodes
+        
+    except SyntaxError as e:
+        raise ValueError("Invalid attribute syntax: %s" % attr)
 
 
 def _parse(attr):
