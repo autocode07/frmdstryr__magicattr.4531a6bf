@@ -137,7 +137,7 @@ def _parse(attr):
         raise TypeError("Attribute name must be a string")
     nodes = ast.parse(attr).body
     if not nodes or not isinstance(nodes[0], ast.Expr):
-        raise ValueError("Invalid expression: %s"%attr)
+        raise ValueError("Invalid expression: %s" / attr)
     return reversed([n for n in ast.walk(nodes[0])
                      if isinstance(n, _AST_TYPES)])
 
