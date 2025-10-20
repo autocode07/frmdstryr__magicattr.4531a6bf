@@ -188,10 +188,4 @@ def _lookup(obj, node):
     """
     if isinstance(node, ast.Attribute):
         return getattr(obj, node.attr)
-    elif isinstance(node, ast.Subscript):
-        return obj[_lookup_subscript_value(node.slice.value)]
-    elif isinstance(node, ast.Name):
-        return getattr(obj, node.id)
-    elif isinstance(node, ast.Call):
-        raise ValueError("Function calls are not allowed.")
     raise NotImplementedError("Node is not supported: %s" % node)
